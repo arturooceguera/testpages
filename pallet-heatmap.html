@@ -148,13 +148,16 @@
 	:root[data-theme="light"] #themeToggle .to-dark,
 	:root[data-theme="dark"] #themeToggle .to-light { display: block; }
 	#refreshBtn.spinning .i { animation: spin .8s linear infinite; }
+	#printBtn { height: 40px; }
+	@media (max-width: 560px) { #printBtn { width: 40px; padding: 0; } #printBtn span { display: none; } }
 	@keyframes spin { to { transform: rotate(360deg); } }
 
 	/* ------------------------------------------------------------------
 	   Layout + cards
 	   ------------------------------------------------------------------ */
-	main { display: grid; gap: 20px; padding-top: 24px; padding-bottom: 48px; }
-	@media (max-width: 820px) { main { gap: 16px; padding-top: 16px; } }
+	main, #sections { display: grid; gap: 20px; }
+	main { padding-top: 24px; padding-bottom: 48px; }
+	@media (max-width: 820px) { main, #sections { gap: 16px; } main { padding-top: 16px; } }
 
 	.card {
 		background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
@@ -246,12 +249,20 @@
 	/* Quantity per level */
 	.qpl { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 	.qpl .ctl-label { margin-right: 4px; }
-	.qpl span.lv {
+	.qpl .hint { font-size: 11px; color: var(--muted); margin-right: 4px; }
+	/* Each level is a button: click to hide or show that row of the grid. */
+	.qpl .lv {
 		display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 8px;
 		background: var(--surface-2); border: 1px solid var(--border); font-size: 13px; font-variant-numeric: tabular-nums;
+		transition: background-color .15s, border-color .15s, opacity .15s;
 	}
-	.qpl span.lv b { font-weight: 700; }
-	.qpl span.lv em { font-style: normal; color: var(--muted); font-weight: 600; }
+	.qpl .lv:hover { border-color: var(--border-strong); }
+	.qpl .lv b { font-weight: 700; }
+	.qpl .lv em { font-style: normal; color: var(--muted); font-weight: 600; }
+	.qpl .lv.off { background: transparent; border-style: dashed; opacity: .55; }
+	.qpl .lv.off em, .qpl .lv.off b { text-decoration: line-through; }
+	.qpl .reset { height: 28px; padding: 0 8px; border: 0; background: none; color: var(--accent); font-size: 12px; font-weight: 600; }
+	.qpl .reset:hover { text-decoration: underline; }
 
 	.bands { display: grid; gap: 14px; }
 	.band-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 2px; }
@@ -261,9 +272,10 @@
 		min-width: calc(30px + var(--cols) * 32px);
 		border: 1px solid var(--border-strong); border-radius: 10px; overflow: hidden; background: var(--grid-line); gap: 1px;
 	}
-	.band > div { display: grid; place-items: center; height: 30px; font-size: 12px; font-variant-numeric: tabular-nums; }
+	.band > div { display: grid; place-items: center; height: var(--row-h, 30px); font-size: 12px; font-variant-numeric: tabular-nums; }
 	.ax { background: var(--axis-bg); color: var(--muted); font-weight: 650; transition: background-color .1s, color .1s; }
 	.ax.aisle { font-size: 11px; height: 26px; letter-spacing: -.02em; }
+	.band > .ax.corner { height: 26px; }
 	.ax.corner { background: var(--axis-bg); }
 	/* Keep the level letters in view while a band scrolls sideways on small screens. */
 	.ax.level, .ax.corner { position: sticky; left: 0; z-index: 1; box-shadow: 1px 0 0 var(--grid-line); }
@@ -292,7 +304,18 @@
 	#tip .bin {
 		display: flex; align-items: center; justify-content: space-between; gap: 10px;
 		margin: 3px 8px; padding: 5px 8px 5px 10px; border-radius: 8px; border-left: 4px solid;
+		transition: box-shadow .1s, filter .1s;
 	}
+	/* Open (clicked) square: each bin copies on click. */
+	#tip.pinned .bin { cursor: copy; }
+	#tip.pinned .bin:hover, #tip.pinned .bin:focus-visible { box-shadow: inset 0 0 0 1px var(--border-strong); filter: brightness(.97); outline: none; }
+	#tip .bin .id { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+	#tip .bin .i { width: 14px; height: 14px; stroke-width: 3; color: #17794a; display: none; }
+	:root[data-theme="dark"] #tip .bin .i { color: #4cc38a; }
+	#tip .bin.done .i { display: block; }
+	#tip .bin.flash { animation: copied .6s ease-out; }
+	#tip .bin.done.flash .type { background: #17794a; color: #fff; }
+	@keyframes copied { from { box-shadow: inset 0 0 0 2px #17794a; } }
 	#tip .bin.full { background: var(--full-soft); border-left-color: var(--full); }
 	#tip .bin.half { background: var(--half-soft); border-left-color: var(--half); }
 	#tip .bin.case { background: var(--case-soft); border-left-color: var(--case); }
@@ -304,6 +327,7 @@
 	#tip .bin.case .type { background: var(--case); color: #ffffff; }
 	#tip .more { padding: 4px 12px; color: var(--muted); font-size: 12px; }
 	#tip .t-foot { padding: 6px 12px 8px; font-size: 11px; color: var(--muted); border-top: 1px solid var(--border); }
+	#tip.pinned .t-foot { color: var(--text); font-weight: 600; }
 
 	/* ------------------------------------------------------------------
 	   Data sources
@@ -372,6 +396,36 @@
 	@media (prefers-reduced-motion: reduce) {
 		*, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 	}
+
+	/* ------------------------------------------------------------------
+	   Print: only the grid on screen, on one page that fits A4 and Letter.
+	   html.printing lays the grid out for paper (also on screen, so it can
+	   be measured); @media print hides everything else.
+	   ------------------------------------------------------------------ */
+	.print-head { display: none; }
+	html.printing #sections { width: var(--print-w); gap: 10px; zoom: var(--print-zoom, 1); }
+	html.printing #sections .card { padding: 10px 12px; box-shadow: none; border-color: #cdd2da; break-inside: avoid; }
+	html.printing #sections .card-head { margin-bottom: 8px; }
+	html.printing .bands { gap: 8px; }
+	html.printing .band-scroll { overflow: visible; padding: 0; }
+	html.printing .band { min-width: 0; }
+	html.printing .band > div { font-size: 14px; }
+	html.printing .ax.aisle { font-size: 12px; }
+	html.printing .qpl .hint, html.printing .qpl .reset { display: none; }
+	html.printing .print-head {
+		display: flex; flex-direction: column; justify-content: flex-end; gap: 6px;
+		height: 70px; margin-bottom: 8px; font-size: 11px; color: var(--muted); overflow: hidden;
+	}
+	.print-head h2 { font-size: 16px; color: var(--text); }
+	.print-head .legend { font-size: 10px; gap: 3px 14px; }
+	.print-head .ramp-bar { width: 120px; height: 10px; }
+	@media print {
+		* { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+		html, body { background: #fff !important; min-height: 0; }
+		.topbar, #tip, #toasts, #drop, main > .card { display: none !important; }
+		main { display: block; padding: 0; }
+		.wrap { max-width: none; padding: 0; }
+	}
 </style>
 </head>
 
@@ -385,6 +439,7 @@
 	<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/></symbol>
 	<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
 	<symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
+	<symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></symbol>
 	<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
 	<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
 	<symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="m3 8 9 5 9-5M12 13v8"/></symbol>
@@ -402,6 +457,7 @@
 			</div>
 		</div>
 		<div class="top-actions">
+			<button type="button" class="btn" id="printBtn" title="Print the grid on screen on one page"><svg class="i"><use href="#i-printer"/></svg><span>Print</span></button>
 			<button type="button" class="icon-btn" id="refreshBtn" aria-label="Open the Verification website and refresh" title="Open the Verification website and refresh">
 				<svg class="i"><use href="#i-refresh"/></svg>
 			</button>
@@ -432,6 +488,7 @@
 				<div class="k-label"><svg class="i"><use href="#i-grid"/></svg>Total empty bins</div>
 				<div class="k-value" id="totAll">–</div>
 				<div class="k-note" id="totSplit">Full Pallet – · Half Pallet –</div>
+				<div class="k-note" id="levelNote" hidden>Hidden levels are not counted</div>
 			</div>
 			<div class="kpi">
 				<div class="k-label"><svg class="i"><use href="#i-clock"/></svg>Last updated</div>
@@ -470,8 +527,14 @@
 		<div class="banner" id="banner" hidden></div>
 	</section>
 
+	<!-- Only shown on paper: what was printed, and the legend. -->
+	<div class="print-head" id="printHead">
+		<div><h2 id="printTitle"></h2><div id="printMeta"></div></div>
+		<div id="printLegend"></div>
+	</div>
+
 	<!-- Heatmap sections are rendered here from SECTIONS below. -->
-	<div id="sections" style="display:contents"></div>
+	<div id="sections"></div>
 
 	<!-- ============================== Data sources ============================== -->
 	<section class="card" aria-labelledby="srcTitle">
@@ -600,14 +663,15 @@
 			grid: 'pallet',
 			name: 'Half Pallet',
 			types: ['full', 'half'],
-			aislesPerRow: 28,
+			aislesPerRow: 25,
 			levels: ['A', 'E', 'F', 'G', 'H', 'J', 'K'],
 			aisles: [
 				200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 212, 213, 214, 215, 216, 217, 218, 219,
 				220, 221, 224, 225, 226, 227, 228, 229, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243,
 				244, 245, 248, 249, 250, 251, 252, 253, 254, 255, 256, 257, 260, 261, 262, 263, 264, 265,
-				266, 267, 268, 269, 272, 273, 274, 275, 276, 277, 278, 299, 300, 301, 302, 303, 304, 305,
-				308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 318, 319
+				266, 267, 268, 269, 272, 273, 274, 275, 276, 277, 278, 279, 280, 281, 284, 285, 286, 287,
+				288, 289, 290, 291, 292, 293, 296, 297, 298, 299, 300, 301, 302, 303, 304, 305, 308, 309,
+				310, 311, 312, 313, 314, 315, 316, 317, 318, 319
 			]
 		},
 		{
@@ -728,6 +792,12 @@
 	let grid = store.get('ph:grid', 'pallet');
 	if (!GRIDS[grid]) grid = 'pallet';
 	const gridOf = (b) => (b.type === 'case' ? 'case' : 'pallet');
+
+	// Levels switched off with the Quantity per level buttons, per section: { half: ['E', 'K'] }
+	let hiddenLevels = store.get('ph:hiddenLevels', {});
+	if (!hiddenLevels || typeof hiddenLevels !== 'object') hiddenLevels = {};
+	const levelOn = (sec, lv) => (hiddenLevels[sec] || []).indexOf(lv) === -1;
+	const anyHidden = (g) => SECTIONS.some((sec) => sec.grid === g && sec.levels.some((lv) => !levelOn(sec.id, lv)));
 
 	const binsOf = (id) => (id === 'verification' ? pendingVerificationBins : pendingStowBins);
 	function setBins(id, bins) {
@@ -1255,12 +1325,23 @@
 		return c.verification.length + c.stow.length;
 	}
 
+	/** Totals for a grid, counting only the levels that are switched on. */
+	function gridTotals(g) {
+		const t = { verification: 0, stow: 0, full: 0 };
+		SECTIONS.filter((sec) => sec.grid === g).forEach((sec) => sec.aisles.forEach((a) => sec.levels.forEach((lv) => {
+			const c = levelOn(sec.id, lv) && cellIndex.get(cellKey(sec.id, a, lv));
+			if (!c) return;
+			t.verification += c.verification.length;
+			t.stow += c.stow.length;
+			t.full += c.verification.concat(c.stow).filter((b) => b.type === 'full').length;
+		})));
+		return t;
+	}
+
 	function renderSummary() {
 		// Totals are for the grid on screen.
-		const ver = pendingVerificationBins.filter((b) => gridOf(b) === grid);
-		const stow = pendingStowBins.filter((b) => gridOf(b) === grid);
-		const v = ver.length, s = stow.length;
-		const full = ver.concat(stow).filter((b) => b.type === 'full').length;
+		const totals = gridTotals(grid);
+		const v = totals.verification, s = totals.stow, full = totals.full;
 		const hasData = SOURCES.some((src) => meta[src.id].updated);
 		$('totVer').textContent = hasData ? fmt(v) : '–';
 		$('totStow').textContent = hasData ? fmt(s) : '–';
@@ -1273,8 +1354,10 @@
 		$('segStow').textContent = hasData ? fmt(s) : '';
 
 		// Grid buttons show how many bins each grid has for the Show selection.
-		const gridCount = (g) => SOURCES.reduce((n, src) =>
-			n + (view === 'all' || view === src.id ? binsOf(src.id).filter((b) => gridOf(b) === g).length : 0), 0);
+		const gridCount = (g) => {
+			const t = gridTotals(g);
+			return view === 'all' ? t.verification + t.stow : t[view];
+		};
 		$('gridPallet').textContent = hasData ? fmt(gridCount('pallet')) : '';
 		$('gridCase').textContent = hasData ? fmt(gridCount('case')) : '';
 		document.querySelectorAll('#gridSeg button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.grid === grid)));
@@ -1284,6 +1367,7 @@
 		$('kpiVer').className = 'kpi' + (view === 'verification' ? ' active' : view === 'stow' ? ' dim' : '');
 		$('kpiStow').className = 'kpi' + (view === 'stow' ? ' active' : view === 'verification' ? ' dim' : '');
 		$('kpiAll').className = 'kpi' + (view === 'all' ? ' active' : '');
+		$('levelNote').hidden = !anyHidden(grid);
 		document.querySelectorAll('#viewSeg button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.view === view)));
 		renderUpdated();
 	}
@@ -1344,7 +1428,7 @@
 		const ramp = GRIDS[grid].ramp;
 		let max = 0;
 		shown.forEach((sec) => sec.aisles.forEach((a) => sec.levels.forEach((lv) => {
-			max = Math.max(max, countFor(cellIndex.get(cellKey(sec.id, a, lv))));
+			if (levelOn(sec.id, lv)) max = Math.max(max, countFor(cellIndex.get(cellKey(sec.id, a, lv))));
 		})));
 		$('rampMax').textContent = String(Math.max(max, 1));
 		const host = $('sections');
@@ -1362,7 +1446,8 @@
 			let total = 0;
 			sec.aisles.forEach((a) => sec.levels.forEach((lv) => {
 				const n = countFor(cellIndex.get(cellKey(sec.id, a, lv)));
-				perLevel[lv] += n; total += n;
+				perLevel[lv] += n;
+				if (levelOn(sec.id, lv)) total += n;
 			}));
 
 			const title = el('div', 'sec-title');
@@ -1370,23 +1455,42 @@
 			const tot = el('span', 'sec-total');
 			tot.append('Aisles ' + sec.aisles[0] + '–' + sec.aisles[sec.aisles.length - 1] + ' · ');
 			tot.appendChild(el('b', null, fmt(total)));
-			tot.append(' ' + (view === 'all' ? 'empty bins' : VIEW_NAMES[view]));
+			tot.append(' ' + (view === 'all' ? (total === 1 ? 'empty bin' : 'empty bins') : VIEW_NAMES[view]));
 			title.appendChild(tot);
 			head.appendChild(title);
 
 			const qpl = el('div', 'qpl');
 			qpl.appendChild(el('span', 'ctl-label', 'Quantity per level'));
+			qpl.appendChild(el('span', 'hint', 'click to show or hide'));
 			sec.levels.forEach((lv) => {
-				const chip = el('span', 'lv');
+				const on = levelOn(sec.id, lv);
+				const chip = el('button', 'lv' + (on ? '' : ' off'));
+				chip.type = 'button';
+				chip.dataset.section = sec.id;
+				chip.dataset.level = lv;
+				chip.setAttribute('aria-pressed', String(on));
+				chip.title = (on ? 'Hide' : 'Show') + ' level ' + lv;
 				chip.appendChild(el('em', null, lv));
 				chip.appendChild(el('b', null, fmt(perLevel[lv])));
 				qpl.appendChild(chip);
 			});
+			if (sec.levels.some((lv) => !levelOn(sec.id, lv))) {
+				const reset = el('button', 'reset', 'Show all');
+				reset.type = 'button';
+				reset.dataset.section = sec.id;
+				qpl.appendChild(reset);
+			}
 			head.appendChild(qpl);
 			card.appendChild(head);
 
 			const bands = el('div', 'bands');
-			const top = sec.levels.slice().reverse();
+			const top = sec.levels.filter((lv) => levelOn(sec.id, lv)).reverse();
+			if (!top.length) {
+				bands.appendChild(el('p', 'empty-note', 'All levels are hidden. Click a level above to show it again.'));
+				card.appendChild(bands);
+				host.appendChild(card);
+				return;
+			}
 			for (let i = 0; i < sec.aisles.length; i += sec.aislesPerRow) {
 				const aisles = sec.aisles.slice(i, i + sec.aislesPerRow);
 				const scroll = el('div', 'band-scroll');
@@ -1502,10 +1606,22 @@
 			.forEach((a) => a.classList.toggle('hl', on));
 	}
 
+	const copiedBins = new Set();   // bins copied since the page was opened, ticked in the list
+
 	function binRow(b) {
-		const r = el('div', 'bin ' + b.type);
-		r.appendChild(el('code', null, b.id));
+		const r = el('div', 'bin ' + b.type + (copiedBins.has(b.id) ? ' done' : ''));
+		r.dataset.bin = b.id;
+		r.dataset.label = b.typeLabel;
+		const id = el('span', 'id');
+		id.appendChild(icon('check'));
+		id.appendChild(el('code', null, b.id));
+		r.appendChild(id);
 		r.appendChild(el('span', 'type', b.typeLabel));
+		if (tip.classList.contains('pinned')) {
+			r.tabIndex = 0;
+			r.setAttribute('role', 'button');
+			r.title = 'Click to copy ' + b.id;
+		}
 		return r;
 	}
 
@@ -1538,9 +1654,9 @@
 		if (view !== 'verification') group('Ready to Stow', c.stow);
 		tip.appendChild(body);
 
-		if (!tip.classList.contains('pinned')) {
-			tip.appendChild(el('div', 't-foot', 'Click the square to keep this open'));
-		}
+		tip.appendChild(el('div', 't-foot', tip.classList.contains('pinned')
+			? 'Click a bin to copy it'
+			: 'Click the square to keep this open and copy bins'));
 	}
 
 	function placeTip(x, y) {
@@ -1588,6 +1704,51 @@
 		placeTipAtCell(cell);
 	}
 
+	/* ------------------------------------------------------------ copy a bin */
+
+	function copyText(text) {
+		const fallback = () => {
+			const ta = el('textarea');
+			ta.value = text;
+			ta.setAttribute('readonly', '');
+			ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+			document.body.appendChild(ta);
+			ta.select();
+			let ok = false;
+			try { ok = document.execCommand('copy'); } catch (e) { /* not allowed */ }
+			ta.remove();
+			if (!ok) throw new Error('copy failed');
+		};
+		if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text).catch(fallback);
+		return new Promise((resolve) => { fallback(); resolve(); });
+	}
+
+	function copyBin(row) {
+		const id = row.dataset.bin;
+		copyText(id).then(() => {
+			copiedBins.add(id);
+			row.classList.add('done');
+			// The bin type chip reads "Copied" for a moment.
+			const chip = row.querySelector('.type');
+			row.classList.remove('flash');
+			void row.offsetWidth;   // restart the animation on a quick second click
+			row.classList.add('flash');
+			chip.textContent = 'Copied';
+			clearTimeout(row.flashTimer);
+			row.flashTimer = setTimeout(() => { row.classList.remove('flash'); chip.textContent = row.dataset.label; }, 1200);
+			toast('Copied ' + id);
+		}).catch(() => toast('Could not copy. Select the bin and press Ctrl+C', 'error'));
+	}
+
+	tip.addEventListener('click', (e) => {
+		const row = tip.classList.contains('pinned') && e.target.closest('.bin');
+		if (row) copyBin(row);
+	});
+	tip.addEventListener('keydown', (e) => {
+		const row = e.target.closest('.bin[role="button"]');
+		if (row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); copyBin(row); }
+	});
+
 	const sectionsHost = $('sections');
 	sectionsHost.addEventListener('mousemove', (e) => {
 		if (pinnedCell) return;
@@ -1597,6 +1758,8 @@
 	});
 	sectionsHost.addEventListener('mouseleave', () => hideTip());
 	sectionsHost.addEventListener('click', (e) => {
+		const lvBtn = e.target.closest('.qpl .lv, .qpl .reset');
+		if (lvBtn) { toggleLevel(lvBtn.dataset.section, lvBtn.dataset.level); return; }
 		const cell = e.target.closest('.cell.has');
 		if (!cell) return;
 		if (pinnedCell === cell) hideTip(true);
@@ -1610,12 +1773,41 @@
 	sectionsHost.addEventListener('focusout', () => hideTip());
 	sectionsHost.addEventListener('keydown', (e) => {
 		const cell = e.target.closest('.cell.has');
-		if (cell && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pinnedCell === cell ? hideTip(true) : pinTip(cell); }
+		if (!cell || (e.key !== 'Enter' && e.key !== ' ')) return;
+		e.preventDefault();
+		if (pinnedCell === cell) { hideTip(true); return; }
+		pinTip(cell);
+		// From the keyboard, go straight to the bins so Enter copies one.
+		const first = tip.querySelector('.bin[role="button"]');
+		if (first) first.focus({ preventScroll: true });
 	});
 	document.addEventListener('click', (e) => { if (pinnedCell && !tip.contains(e.target)) hideTip(true); });
-	document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideTip(true); });
+	document.addEventListener('keydown', (e) => {
+		if (e.key !== 'Escape') return;
+		const back = tip.contains(document.activeElement) && pinnedCell;
+		hideTip(true);
+		if (back && back.isConnected) back.focus({ preventScroll: true });
+	});
 	window.addEventListener('scroll', () => { if (pinnedCell) placeTipAtCell(pinnedCell); else hideTip(); }, { passive: true });
 	window.addEventListener('resize', () => hideTip(true));
+
+	/* ------------------------------------------------------- level show / hide */
+
+	/** Hides or shows one level of a section, or shows them all when level is not given. */
+	function toggleLevel(secId, lv) {
+		const hidden = (hiddenLevels[secId] || []).slice();
+		if (lv == null) hidden.length = 0;
+		else if (hidden.indexOf(lv) === -1) hidden.push(lv);
+		else hidden.splice(hidden.indexOf(lv), 1);
+		hiddenLevels = Object.assign({}, hiddenLevels, { [secId]: hidden });
+		store.set('ph:hiddenLevels', hiddenLevels);
+		render();
+		// Keep the keyboard focus on the button that was pressed.
+		const again = lv == null
+			? sectionsHost.querySelector('.qpl .lv[data-section="' + secId + '"]')
+			: sectionsHost.querySelector('.qpl .lv[data-section="' + secId + '"][data-level="' + lv + '"]');
+		if (again && document.activeElement === document.body) again.focus({ preventScroll: true });
+	}
 
 	/* ------------------------------------------------------------ view toggle */
 
@@ -1635,6 +1827,75 @@
 	}
 	bindSeg('viewSeg', 'view', Object.keys(VIEW_NAMES), () => view, (v) => { view = v; store.set('ph:view', v); render(); });
 	bindSeg('gridSeg', 'grid', Object.keys(GRIDS), () => grid, (g) => { grid = g; store.set('ph:grid', g); render(); });
+
+	/* ----------------------------------------------------------------- print */
+
+	// Printable area that fits both A4 and US Letter with 10 mm margins, in CSS px
+	// (A4 is the narrower page, Letter the shorter one), less room for the header.
+	const MM = 96 / 25.4;
+	const PAGE_SHORT = (210 - 20) * MM;
+	const PAGE_LONG = (279.4 - 20) * MM;
+	const PRINT_HEAD = 80;
+	const PRINT_DESIGN_W = 1000;   // width the grid is laid out at before it is scaled onto the page
+	const pageStyle = document.head.appendChild(document.createElement('style'));
+	let printing = null;
+
+	function preparePrint() {
+		if (printing) return;
+		printing = { theme: root.getAttribute('data-theme') };
+		hideTip(true);
+		root.setAttribute('data-theme', 'light');
+
+		// Header: what is printed, the totals, and the legend as on screen.
+		const t = gridTotals(grid);
+		$('printTitle').textContent = 'Pallet Heatmap · ' + GRIDS[grid].name + ' · ' + VIEW_NAMES[view];
+		const hidden = SECTIONS.filter((sec) => sec.grid === grid && (hiddenLevels[sec.id] || []).length)
+			.map((sec) => sec.name + ' ' + hiddenLevels[sec.id].slice().sort().join(', '));
+		const updated = lastUpdated();
+		$('printMeta').textContent = [
+			'Need Verification ' + fmt(t.verification), 'Ready to Stow ' + fmt(t.stow), 'Total ' + fmt(t.verification + t.stow),
+			hidden.length ? 'Hidden levels: ' + hidden.join('; ') : '',
+			updated ? 'Data updated ' + stamp(updated) : '', 'Printed ' + stamp(Date.now())
+		].filter(Boolean).join(' · ');
+		const legend = document.querySelector('.controls .legend').cloneNode(true);
+		legend.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
+		$('printLegend').replaceChildren(legend);
+
+		// Lay the grid out at a fixed width, then pick the row height and page orientation
+		// that print it biggest, and scale it to fit one page.
+		root.classList.add('printing');
+		const host = $('sections');
+		host.style.setProperty('--print-w', PRINT_DESIGN_W + 'px');
+		host.style.setProperty('--row-h', '30px');
+		const rows = host.querySelectorAll('.band > .ax.level').length;
+		const fixed = host.offsetHeight - rows * 30;
+		const fit = (w, h) => {
+			const zw = w / PRINT_DESIGN_W, room = h - PRINT_HEAD;
+			const rh = rows ? Math.max(18, Math.min(48, (room / zw - fixed) / rows)) : 30;
+			return { rh, zoom: Math.min(zw, room / (fixed + rows * rh)) };
+		};
+		const portrait = fit(PAGE_SHORT, PAGE_LONG), landscape = fit(PAGE_LONG, PAGE_SHORT);
+		const best = landscape.zoom > portrait.zoom ? landscape : portrait;
+		pageStyle.textContent = '@page { size: ' + (best === landscape ? 'landscape' : 'portrait') + '; margin: 10mm; }';
+		host.style.setProperty('--row-h', best.rh.toFixed(1) + 'px');
+		host.style.setProperty('--print-zoom', (best.zoom * 0.98).toFixed(4));
+	}
+
+	function finishPrint() {
+		if (!printing) return;
+		root.setAttribute('data-theme', printing.theme);
+		printing = null;
+		root.classList.remove('printing');
+		const host = $('sections');
+		['--print-w', '--row-h', '--print-zoom'].forEach((v) => host.style.removeProperty(v));
+	}
+
+	window.addEventListener('beforeprint', preparePrint);
+	window.addEventListener('afterprint', finishPrint);
+	$('printBtn').addEventListener('click', () => {
+		preparePrint();
+		window.print();
+	});
 
 	/* ------------------------------------------------------------------ start */
 
