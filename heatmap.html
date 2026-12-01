@@ -476,13 +476,14 @@
 	/* ---------------------------------------------------------------- layout */
 
 	// Left to right, as on the floor: aisles and the walkways (with travel direction) between them.
-	const LAYOUT = [419, 'down', 418, 417, 'up', 416, 415, 'down', 414, 413, 'up', 412, 411, 'down', 410, 409, 'up', 408, 407, 'down', 406, 405, 'up', 404, 403, 'down', 402, 401, 'up', 400];
+	const LAYOUT = [400, 'down', 401, 402, 'up', 403, 404, 'down', 405, 406, 'up', 407, 408, 'down', 409, 410, 'up', 411, 412, 'down', 413, 414, 'up', 415, 416, 'down', 417, 418, 'up', 419];
+	// Zones belong to their aisles, so each bar spans whichever columns its aisles sit in.
 	const ZONES = [
-		{ name: 'paVNA05', from: 419, to: 416, color: '#8fd672' },
-		{ name: 'paVNA04', from: 415, to: 412, color: '#d66ccf' },
-		{ name: 'paVNA03', from: 411, to: 408, color: '#62c9f2' },
-		{ name: 'paVNA02', from: 407, to: 404, color: '#f2a985' },
-		{ name: 'paVNA01', from: 403, to: 400, color: '#a8a8a8' },
+		{ name: 'paVNA01', from: 400, to: 403, color: '#a8a8a8' },
+		{ name: 'paVNA02', from: 404, to: 407, color: '#f2a985' },
+		{ name: 'paVNA03', from: 408, to: 411, color: '#62c9f2' },
+		{ name: 'paVNA04', from: 412, to: 415, color: '#d66ccf' },
+		{ name: 'paVNA05', from: 416, to: 419, color: '#8fd672' },
 	];
 	const AISLES = LAYOUT.filter((x) => typeof x === 'number');
 	// Bins are read in tens: 360, 350, … 100. Bins in between (e.g. 135) are ignored.
@@ -774,7 +775,8 @@
 
 		html += '<div class="banner" style="' + at(2, 1, last) + '">PID</div>';
 		for (const z of ZONES) {
-			html += '<div class="zone" style="' + at(colOf[z.from], 3, colOf[z.to] + 1) + 'background:' + z.color + '">' + z.name + '</div>';
+			const [c0, c1] = [colOf[z.from], colOf[z.to]].sort((a, b) => a - b);
+			html += '<div class="zone" style="' + at(c0, 3, c1 + 1) + 'background:' + z.color + '">' + z.name + '</div>';
 		}
 
 		html += '<div class="vna" style="' + at(2, '4 / 7') + '"><span>V</span><span>N</span><span>A</span></div>';
