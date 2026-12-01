@@ -773,7 +773,7 @@
 		const at = (col, row, span) => 'grid-column:' + col + (span ? ' / ' + span : '') + ';grid-row:' + row + ';';
 		let html = '';
 
-		html += '<div class="banner" style="' + at(2, 1, last) + '">PID</div>';
+		html += '<div class="banner" style="' + at(2, 1, last) + '">Learning Coral</div>';
 		for (const z of ZONES) {
 			const [c0, c1] = [colOf[z.from], colOf[z.to]].sort((a, b) => a - b);
 			html += '<div class="zone" style="' + at(c0, 3, c1 + 1) + 'background:' + z.color + '">' + z.name + '</div>';
@@ -809,7 +809,7 @@
 
 		html += '<div class="axis left" style="' + at(1, 5) + '">' + axisTicks(rows, rh) + '</div>';
 		html += '<div class="axis right" style="' + at(last, 5) + '">' + axisTicks(rows, rh) + '</div>';
-		html += '<div class="banner" style="' + at(2, 8, last) + '">Learning Coral</div>';
+		html += '<div class="banner" style="' + at(2, 8, last) + '">PID</div>';
 
 		floor.innerHTML = html;
 		renderControls();
