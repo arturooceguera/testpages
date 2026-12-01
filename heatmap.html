@@ -486,12 +486,12 @@
 		{ name: 'paVNA05', from: 416, to: 419, color: '#8fd672' },
 	];
 	const AISLES = LAYOUT.filter((x) => typeof x === 'number');
-	// Bins are read in tens: 360, 350, … 100. Bins in between (e.g. 135) are ignored.
-	const BIN_TOP = 360;
-	const BIN_BOTTOM = 100;
+	// Bins are read in tens, shown top to bottom as 100, 110, … 360. Bins in between (e.g. 135) are ignored.
+	const BIN_MIN = 100;
+	const BIN_MAX = 360;
 	const BIN_STEP = 10;
 	const ROWS = [];
-	for (let b = BIN_TOP; b >= BIN_BOTTOM; b -= BIN_STEP) ROWS.push(b);
+	for (let b = BIN_MIN; b <= BIN_MAX; b += BIN_STEP) ROWS.push(b);
 
 	/* ----------------------------------------------------------------- color */
 
@@ -705,7 +705,7 @@
 				const p = parseBay(bay);
 				if (!p) continue;
 				if (!AISLES.includes(p.aisle)) { outside.set(p.aisle, (outside.get(p.aisle) || 0) + 1); continue; }
-				if (p.bin % BIN_STEP || p.bin > BIN_TOP || p.bin < BIN_BOTTOM) { offGrid++; continue; }
+				if (p.bin % BIN_STEP || p.bin < BIN_MIN || p.bin > BIN_MAX) { offGrid++; continue; }
 				levels.add(p.level);
 				entries.push({ bay, pct, aisle: p.aisle, bin: p.bin, level: p.level });
 			}
@@ -890,7 +890,7 @@
 		const notes = [];
 		if (data && data.fractions) notes.push('Utilization values looked like fractions (e.g. 0.85), so they were read as <b>percentages × 100</b>.');
 		if (data && data.skipped) notes.push('<b>' + data.skipped.toLocaleString() + '</b> row' + (data.skipped === 1 ? '' : 's') + ' skipped (no readable Bay or % Utilization).');
-		if (view.offGrid) notes.push('<b>' + view.offGrid.toLocaleString() + '</b> row' + (view.offGrid === 1 ? '' : 's') + ' ignored because the bin is not one of the tens from ' + BIN_TOP + ' to ' + BIN_BOTTOM + ' (e.g. 135).');
+		if (view.offGrid) notes.push('<b>' + view.offGrid.toLocaleString() + '</b> row' + (view.offGrid === 1 ? '' : 's') + ' ignored because the bin is not one of the tens from ' + BIN_MIN + ' to ' + BIN_MAX + ' (e.g. 135).');
 		if (view.outside.size) {
 			const total = [...view.outside.values()].reduce((s, v) => s + v, 0);
 			const list = [...view.outside.keys()].sort((a, b) => a - b);
