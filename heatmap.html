@@ -284,7 +284,7 @@
 
 	/* Tooltip */
 	#tip {
-		position: fixed; z-index: 40; pointer-events: none; width: max-content; max-width: min(320px, calc(100vw - 24px));
+		position: fixed; z-index: 200; pointer-events: none; width: max-content; max-width: min(320px, calc(100vw - 24px));
 		padding: 10px 12px; border-radius: 10px; background: var(--surface); color: var(--text);
 		border: 1px solid var(--border-strong); box-shadow: var(--shadow-pop); font-size: 13px;
 	}
@@ -298,7 +298,7 @@
 
 	/* Toasts */
 	#toasts {
-		position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 50;
+		position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 210;
 		display: grid; gap: 8px; justify-items: center; width: max-content; max-width: calc(100vw - 32px); pointer-events: none;
 	}
 	.toast {
@@ -313,6 +313,23 @@
 	@keyframes toast-in { from { opacity: 0; transform: translateY(10px) scale(.97); } }
 
 	/* ------------------------------------------------------------------
+	   Full screen: the whole floor map scaled to fill the screen, legend on top
+	   ------------------------------------------------------------------ */
+	.fs-head { display: none; }
+	@media screen {
+		html.fs-lock, html.fs-lock body { overflow: hidden; }
+		#mapCard.fs-on {
+			position: fixed; inset: 0; z-index: 100; margin: 0; border: 0; border-radius: 0; box-shadow: none;
+			display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--surface);
+		}
+		#mapCard.fs-on > .card-head { display: none; }
+		#mapCard.fs-on > .fs-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; flex: none; }
+		#mapCard.fs-on > .fs-head .legend-row { flex: 1 1 320px; min-width: 0; justify-content: flex-start; }
+		#mapCard.fs-on > .map-scroll { flex: 1; min-height: 0; overflow: hidden; margin: 0; padding: 0; }
+		#mapCard.fs-on .floor { zoom: var(--fs-zoom, 1); margin: 0 auto; }
+	}
+
+	/* ------------------------------------------------------------------
 	   Print: the floor map only, one landscape page that fits A4 and Letter
 	   ------------------------------------------------------------------ */
 	.print-head { display: none; }
@@ -320,7 +337,7 @@
 		@page { size: landscape; margin: 10mm; }
 		* { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 		html, body { background: #fff !important; min-height: 0; }
-		.topbar, #tip, #toasts, main > :not(#mapCard), #mapCard > .card-head { display: none !important; }
+		.topbar, #tip, #toasts, main > :not(#mapCard), #mapCard > .card-head, #mapCard > .fs-head { display: none !important; }
 		main { display: block; padding: 0; }
 		.wrap { max-width: none; padding: 0; }
 		#mapCard { border: 0; box-shadow: none; padding: 0; background: none; }
@@ -341,8 +358,8 @@
 
 	@media (max-width: 560px) {
 		.tag { display: none; }
-		#uploadTop span { display: none; }
-		#uploadTop { width: 40px; padding: 0; }
+		#fullscreenBtn span { display: none; }
+		#fullscreenBtn { width: 40px; padding: 0; }
 	}
 </style>
 </head>
@@ -356,6 +373,8 @@
 	<symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></symbol>
 	<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
 	<symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></symbol>
+	<symbol id="i-expand" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M16 21h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></symbol>
+	<symbol id="i-shrink" viewBox="0 0 24 24"><path d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3"/></symbol>
 	<symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
 </svg>
 
@@ -369,8 +388,8 @@
 			</div>
 		</div>
 		<div class="top-actions">
-			<button type="button" class="btn btn-primary" id="uploadTop" title="Upload CSV">
-				<svg class="i"><use href="#i-upload"/></svg><span>Upload CSV</span>
+			<button type="button" class="btn btn-primary" id="fullscreenBtn" title="Show the whole map full screen">
+				<svg class="i"><use href="#i-expand"/></svg><span>Full Screen</span>
 			</button>
 			<button type="button" class="icon-btn" id="themeToggle" aria-label="Switch to dark mode" title="Switch theme">
 				<svg class="i when-light"><use href="#i-moon"/></svg>
@@ -438,6 +457,10 @@
 				<span class="sub" id="mapSub">Hover a bin for details</span>
 				<button type="button" class="btn btn-secondary btn-sm" id="printBtn" title="Print the floor map on one page"><svg class="i"><use href="#i-printer"/></svg>Print map</button>
 			</div>
+		</div>
+		<div class="fs-head">
+			<div class="legend-row" id="fsKeys"></div>
+			<button type="button" class="btn btn-secondary btn-sm" id="fsExit" title="Exit full screen (Esc)"><svg class="i"><use href="#i-shrink"/></svg>Exit full screen</button>
 		</div>
 		<div class="print-head" id="printHead">
 			<div><h2>Aisle Heat Map</h2><div id="printMeta"></div></div>
@@ -691,7 +714,8 @@
 	if (!(settings.rh >= 10 && settings.rh <= 40)) settings.rh = 24; // older saves used thin 1-bin rows
 	let data = store.get('data', null); // { name, records: [[bay, pct], ...], skipped, fractions }
 
-	function saveSettings() { store.set('settings', settings); }
+	let fullscreen = null; // { rh } while the full-screen view is open; its row height is never saved
+	function saveSettings() { store.set('settings', fullscreen ? Object.assign({}, settings, { rh: fullscreen.rh }) : settings); }
 
 	/* ---------------------------------------------------------------- derive */
 
@@ -832,6 +856,7 @@
 
 	function renderControls() {
 		$('scaleKeys').innerHTML = keysHtml();
+		$('fsKeys').innerHTML = keysHtml();
 		$('scaleHint').textContent = steps.length
 			? steps.length + ' step' + (steps.length === 1 ? '' : 's') + ' · green = emptiest, red = fullest'
 			: 'Colors are set from the bins on the map';
@@ -991,7 +1016,6 @@
 	const fileInput = $('fileInput');
 	const pick = () => { fileInput.value = ''; fileInput.click(); };
 	$('choose').addEventListener('click', pick);
-	$('uploadTop').addEventListener('click', pick);
 	fileInput.addEventListener('change', () => loadFile(fileInput.files[0]));
 
 	const drop = $('drop');
@@ -1094,7 +1118,7 @@
 		printing = null;
 		floor.style.width = '';
 		floor.style.removeProperty('--print-zoom');
-		render();
+		if (fullscreen) fitFullscreen(); else render();
 	}
 
 	window.addEventListener('beforeprint', preparePrint);
@@ -1102,6 +1126,72 @@
 	$('printBtn').addEventListener('click', () => {
 		preparePrint();
 		window.print();
+	});
+
+	/* ----------------------------------------------------------- full screen */
+
+	// Like the printed page, but sized to the screen: lay the map out as wide as the screen allows,
+	// pick the row height that fills the height, then scale down if it still does not fit.
+	const mapCard = $('mapCard');
+	const FLOOR_MIN_W = 1120; // matches .floor min-width
+	let fsFrame = 0;
+
+	function fitFullscreen() {
+		if (!fullscreen) return;
+		const scroller = mapCard.querySelector('.map-scroll');
+		floor.style.removeProperty('--fs-zoom');
+		const availW = scroller.clientWidth;
+		const availH = scroller.clientHeight;
+		const designW = Math.max(FLOOR_MIN_W, availW);
+		const fitW = availW / designW;
+		floor.style.width = designW + 'px';
+		const fixed = floor.offsetHeight - view.rows.length * settings.rh;
+		settings.rh = Math.max(10, Math.min(40, Math.floor((availH / fitW - fixed) / view.rows.length)));
+		render();
+		const zoom = Math.min(fitW, availH / floor.offsetHeight);
+		floor.style.setProperty('--fs-zoom', zoom.toFixed(4));
+	}
+
+	function openFullscreen() {
+		if (fullscreen) return;
+		hideTip();
+		fullscreen = { rh: settings.rh };
+		mapCard.classList.add('fs-on');
+		root.classList.add('fs-lock');
+		fitFullscreen();
+		$('fsExit').focus();
+		const el = document.documentElement;
+		if (el.requestFullscreen && !document.fullscreenElement) {
+			el.requestFullscreen().catch(() => { /* the in-page view still fills the window */ });
+		}
+	}
+
+	function closeFullscreen() {
+		if (!fullscreen) return;
+		hideTip();
+		settings.rh = fullscreen.rh;
+		fullscreen = null;
+		mapCard.classList.remove('fs-on');
+		root.classList.remove('fs-lock');
+		floor.style.width = '';
+		floor.style.removeProperty('--fs-zoom');
+		render();
+		if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+		$('fullscreenBtn').focus();
+	}
+
+	$('fullscreenBtn').addEventListener('click', openFullscreen);
+	$('fsExit').addEventListener('click', closeFullscreen);
+	document.addEventListener('fullscreenchange', () => {
+		if (!document.fullscreenElement) closeFullscreen(); // Esc or the browser's own exit
+	});
+	document.addEventListener('keydown', (e) => {
+		if (e.key === 'Escape' && fullscreen && !document.fullscreenElement) closeFullscreen();
+	});
+	window.addEventListener('resize', () => {
+		if (!fullscreen) return;
+		cancelAnimationFrame(fsFrame);
+		fsFrame = requestAnimationFrame(fitFullscreen);
 	});
 
 	/* ----------------------------------------------------------------- theme */
